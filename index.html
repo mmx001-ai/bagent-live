@@ -35,24 +35,71 @@ if(!cid){cid=Math.random().toString(36).slice(2)+Date.now().toString(36);localSt
 var BASE='';
 function freshSrc(){return BASE+'/stream.mp3?cid='+cid+'&t='+Date.now();}
 function pollListeners(){
-  fetch(BASE+'/listeners').then(function(r){return r.json();}).then(function(d){
+  if(!BASE) return;
+  fetch(BASE+'/listeners',{headers:{'X-Pinggy-No-Screen':'1'}}).then(function(r){return r.json();}).then(function(d){
     document.getElementById('listeners').textContent='👥 当前听众 '+d.listeners+' 人';
   }).catch(function(){});
 }
 pollListeners();setInterval(pollListeners,10000);
+
+// ---- MSE 播放：用 fetch + X-Pinggy-No-Screen 头拉流，绕过 Pinggy 提示页，点播放直接出声 ----
+var mse={ms:null,sb:null,queue:[],reader:null,abort:null,failed:false};
+function msePump(){
+  if(!mse.sb||mse.sb.updating||!mse.queue.length) return;
+  try{ mse.sb.appendBuffer(mse.queue.shift()); }catch(e){ setTimeout(msePump,200); return; }
+  try{ var sb=mse.sb,ct=a.currentTime;
+    if(sb.buffered.length&&ct>70){ var s=sb.buffered.start(0); if(ct-70>s) sb.remove(s,ct-70); }
+  }catch(e){}
+}
+function mseRead(){
+  if(!mse.reader) return;
+  mse.reader.read().then(function(res){
+    if(res.done) return;
+    mse.queue.push(res.value); msePump(); mseRead();
+  }).catch(function(){});
+}
+function mseStop(){
+  try{ if(mse.abort) mse.abort.abort(); }catch(e){}
+  mse.abort=null; mse.reader=null; mse.queue=[];
+}
+function mseStart(){
+  if(mse.failed||!('MediaSource' in window)) return false;
+  try{
+    mseStop();
+    var ms=new MediaSource(); mse.ms=ms;
+    a.src=URL.createObjectURL(ms);
+    ms.addEventListener('sourceopen', function(){
+      try{ mse.sb=ms.addSourceBuffer('audio/mpeg'); }
+      catch(e){ mse.failed=true; mseFallback(); return; }
+      mse.sb.addEventListener('updateend', msePump);
+      mse.abort=new AbortController();
+      fetch(BASE+'/stream.mp3?cid='+cid+'&t='+Date.now(),{headers:{'X-Pinggy-No-Screen':'1'},signal:mse.abort.signal})
+        .then(function(r){ mse.reader=r.body.getReader(); mseRead(); })
+        .catch(function(){ if(wantPlay) mseFallback(); });
+    });
+    return true;
+  }catch(e){ mse.failed=true; return false; }
+}
+function mseFallback(){
+  mse.failed=true; mseStop();
+  a.src=freshSrc(); a.load();
+  var p=a.play(); if(p)p.catch(function(){});
+}
 function play(){
   if(!BASE){ setStatus('正在连接…'); setTimeout(play, 600); return; }
   wantPlay=true;
+  if(!mse.failed && mseStart()){ var p=a.play(); if(p)p.catch(function(){setStatus('点一下播放键开始');}); return; }
   if(!a.src||a.ended||a.error){a.src=freshSrc();}
-  var p=a.play();
-  if(p)p.catch(function(){setStatus('点一下播放键开始');});
+  var p2=a.play();
+  if(p2)p2.catch(function(){setStatus('点一下播放键开始');});
 }
 function reconnect(reason){
   if(!wantPlay)return;
   retries++;
   setStatus('重连中…('+reason+')');
+  if(!mse.failed && mseStart()){ var p=a.play(); if(p)p.catch(function(){}); return; }
   a.src=freshSrc();a.load();
-  var p=a.play();if(p)p.catch(function(){});
+  var p2=a.play();if(p2)p2.catch(function(){});
 }
 b.onclick=function(){b.style.display='none';play();};
 a.addEventListener('play',function(){wantPlay=true;retries=0;setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
@@ -127,7 +174,7 @@ function showScreening(){
 loadConfig().then(function(ok){
   if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
   // 隧道健康检查：过不了提示页会返回筛查页而不是 ok
-  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
+  fetch(BASE+'/health?t='+Date.now(),{headers:{'X-Pinggy-No-Screen':'1'}}).then(function(r){return r.text();}).then(function(t){
     if(t.trim()!=='ok'){ showScreening(); return; }
     if(wantPlay) play();
   }).catch(function(){ showScreening(); });
@@ -136,7 +183,7 @@ loadConfig().then(function(ok){
 var healthFail=0;
 setInterval(function(){
   if(!BASE||!wantPlay) return;
-  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
+  fetch(BASE+'/health?t='+Date.now(),{headers:{'X-Pinggy-No-Screen':'1'}}).then(function(r){return r.text();}).then(function(t){
     if(t.trim()==='ok'){healthFail=0;return;}
     healthFail++;
     if(healthFail>=2){ setStatus('隧道换了，正在自动切到新隧道…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); }

@@ -129,9 +129,8 @@ function showScreening(){
 }
 loadConfig().then(function(ok){
   if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
-  // 隧道健康检查：过不了提示页会返回筛查页而不是 ok
-  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(r){return r.text();}).then(function(t){
-    if(t.trim()!=='ok'){ showScreening(); return; }
+  // 隧道健康检查（no-cors：只测通不通，读不到内容；通了就说明隧道在，播不了就是还没过提示页）
+  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(){
     if(wantPlay) play();
   }).catch(function(){ setStatus('隧道连不上，点浏览器右上角刷新试试'); });
 });

@@ -25,7 +25,7 @@ button.sec{background:#333;font-size:15px;padding:10px 22px}
 <button class="sec" id="wake">🔆 保持屏幕常亮：关</button>
 <button class="sec" id="install" style="display:none">📲 添加到桌面</button>
 <p id="hint">后台听法：点播放后直接退后台或锁屏即可，通知栏会出现播放控制。<br>
-微信里退后台会被微信停掉——请点右上角「···」→「在浏览器打开」，再播放。<br>断线了不用重新扫码，点浏览器右上角刷新就行。</p>
+微信里退后台会被微信停掉——请点右上角「···」→「在浏览器打开」，再播放。<br>断线了不用重新扫码，会自动切到新隧道接着播，弹出红色按钮时点一下就行。</p>
 <script>
 var a=document.getElementById('a'),b=document.getElementById('b'),
     statusEl=document.getElementById('status'),wantPlay=false,retries=0;
@@ -52,9 +52,19 @@ function play(){
 function reconnect(reason){
   if(!wantPlay)return;
   retries++;
+  var oldBASE=BASE;
   setStatus('重连中…('+reason+')');
-  a.src=freshSrc();a.load();
-  var p=a.play();if(p)p.catch(function(){});
+  // 断线先去拿新地址：隧道到期换了地址，直接切过去播，不用整页刷新
+  loadConfig().then(function(ok){
+    if(!wantPlay)return;
+    if(ok && BASE!==oldBASE){
+      audioErr=0;
+      setStatus('隧道换了，正在切到新隧道…');
+      showScreening(true);
+    }
+    a.src=freshSrc();a.load();
+    var p=a.play();if(p)p.catch(function(){});
+  });
 }
 b.onclick=function(){b.style.display='none';play();};
 a.addEventListener('play',function(){wantPlay=true;retries=0;setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
@@ -123,9 +133,9 @@ function loadConfig(){
     return true;
   }).catch(function(){ return false; });
 }
-function showScreening(){
+function showScreening(switched){
   tip.style.display='block';
-  tip.innerHTML='⚠️ 第一次打开要先过一下提示页：<br>点下面按钮，进去点一下红色的 <b>Enter site</b>，再点浏览器返回，就能听了。<br><br><button onclick="location.href=BASE+\'/\'" style="background:#e33;color:#fff;border:0;padding:12px 28px;font-size:17px;border-radius:8px">去点 Enter site</button>';
+  tip.innerHTML=(switched?'⚠️ 隧道换了，要再过一次提示页：':'⚠️ 第一次打开要先过一下提示页：')+'<br>点下面按钮，进去点一下红色的 <b>Enter site</b>，再点浏览器返回，就能听了。<br><br><button onclick="location.href=BASE+\'/\'" style="background:#e33;color:#fff;border:0;padding:12px 28px;font-size:17px;border-radius:8px">去点 Enter site</button>';
 }
 loadConfig().then(function(ok){
   if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
@@ -134,7 +144,7 @@ loadConfig().then(function(ok){
     if(wantPlay) play();
   }).catch(function(){ setStatus('隧道连不上，点浏览器右上角刷新试试'); });
 });
-// 隧道到期断线：自动回到固定码页（固定码会跳到新隧道），不用重新扫码
+// 隧道到期断线：reconnect() 已先原地切到新隧道；这里是兜底，连续两次健康检查失败才整页回到固定码页重载
 var healthFail=0;
 setInterval(function(){
   if(!BASE||!wantPlay) return;

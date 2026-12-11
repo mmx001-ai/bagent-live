@@ -1,16 +1,156 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI慈善 RWA共识大会 · 直播</title>
-<meta http-equiv="refresh" content="0; url=https://jmdqz-104-29-194-56.run.pinggy-free.link/">
-<script>location.replace("https://jmdqz-104-29-194-56.run.pinggy-free.link/");</script>
-<style>body{font-family:sans-serif;text-align:center;padding:40px;background:#0c0c10;color:#e8c97a} a{color:#e8c97a}</style>
-</head>
-<body>
-<h1>AI慈善 RWA共识大会 · 直播</h1>
-<p>正在跳转到直播…如果没有自动跳转，请点下面链接：</p>
-<p><a href="https://jmdqz-104-29-194-56.run.pinggy-free.link/">进入直播</a></p>
-</body>
-</html>
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI慈善 RWA共识大会 · 直播收听</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>body{font-family:sans-serif;background:#111;color:#eee;text-align:center;padding:36px 16px;margin:0}
+h1{font-size:22px}audio{width:100%;max-width:480px;margin:24px auto;display:block}
+p{color:#aaa;font-size:14px;line-height:1.8}
+button{background:#e33;color:#fff;border:0;padding:14px 36px;font-size:18px;border-radius:8px;margin:6px}
+button.sec{background:#333;font-size:15px;padding:10px 22px}
+#tip{background:#2a2000;border:1px solid #a80;color:#fc6;border-radius:8px;padding:12px;max-width:480px;margin:16px auto;display:none;text-align:left}
+#status{color:#8f8;font-size:13px;min-height:20px}</style></head>
+<body><h1>🔥 AI慈善 RWA共识大会 · 直播</h1>
+<p>点播放收听，可退后台 / 锁屏继续听<br>延迟约15-25秒（预缓冲防卡），卡顿会自动恢复</p>
+<p id="listeners" style="color:#8f8;font-size:16px">👥 当前听众 … 人</p>
+<div id="tip"></div>
+<button id="b">▶ 点击收听直播</button>
+<!-- 原生 audio 控件 + 直接写 src：浏览器把它当媒体播放，后台/锁屏不杀 -->
+<audio id="a" controls playsinline preload="auto" ></audio>
+<div id="status"></div>
+<button class="sec" id="wake">🔆 保持屏幕常亮：关</button>
+<button class="sec" id="install" style="display:none">📲 添加到桌面</button>
+<p id="hint">后台听法：点播放后直接退后台或锁屏即可，通知栏会出现播放控制。<br>
+微信里退后台会被微信停掉——请点右上角「···」→「在浏览器打开」，再播放。<br>断线了不用重新扫码，点浏览器右上角刷新就行。</p>
+<script>
+var a=document.getElementById('a'),b=document.getElementById('b'),
+    statusEl=document.getElementById('status'),wantPlay=false,retries=0;
+function setStatus(t){statusEl.textContent=t;}
+var cid=localStorage.getItem('cid');
+if(!cid){cid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('cid',cid);}
+var BASE='';
+function freshSrc(){return BASE+'/stream.mp3?cid='+cid+'&t='+Date.now();}
+function pollListeners(){
+  fetch(BASE+'/listeners').then(function(r){return r.json();}).then(function(d){
+    document.getElementById('listeners').textContent='👥 当前听众 '+d.listeners+' 人';
+  }).catch(function(){});
+}
+pollListeners();setInterval(pollListeners,10000);
+function play(){
+  wantPlay=true;
+  if(!a.src||a.ended||a.error){a.src=freshSrc();}
+  var p=a.play();
+  if(p)p.catch(function(){setStatus('点一下播放键开始');});
+}
+function reconnect(reason){
+  if(!wantPlay)return;
+  retries++;
+  setStatus('重连中…('+reason+')');
+  a.src=freshSrc();a.load();
+  var p=a.play();if(p)p.catch(function(){});
+}
+b.onclick=function(){b.style.display='none';play();};
+a.addEventListener('play',function(){wantPlay=true;retries=0;setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
+a.addEventListener('pause',function(){updateSession('paused');});
+a.addEventListener('error',function(){if(wantPlay)setTimeout(function(){reconnect('出错');},1500);});
+a.addEventListener('stalled',function(){if(wantPlay){setStatus('缓冲中…');var t0=a.currentTime;setTimeout(function(){if(wantPlay&&a.currentTime===t0&&a.readyState<3)reconnect('卡顿');},10000);}});
+a.addEventListener('waiting',function(){if(wantPlay)setStatus('缓冲中…');});
+a.addEventListener('playing',function(){setStatus('▶ 播放中，可退后台/锁屏');});
+a.addEventListener('ended',function(){if(wantPlay)reconnect('断流');});
+// 回到前台自动恢复（后台被系统暂停时）
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&wantPlay&&a.paused){play();}
+  if(wakeOn&&document.visibilityState==='visible')requestWake();
+});
+// 看门狗：播放中 currentTime 长时间不动 = 假死，重连
+var lastT=0,lastCheck=Date.now();
+setInterval(function(){
+  if(wantPlay&&!a.paused){
+    if(a.currentTime===lastT&&Date.now()-lastCheck>25000){reconnect('无声');lastCheck=Date.now();}
+    if(a.currentTime!==lastT){lastT=a.currentTime;lastCheck=Date.now();}
+  }else{lastT=a.currentTime;lastCheck=Date.now();}
+},3000);
+// MediaSession：锁屏/通知栏控制 + 告诉系统这是媒体播放（后台保活关键）
+function updateSession(state){
+  if(!('mediaSession' in navigator))return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:'AI慈善 RWA共识大会 · 直播',artist:'直播收听',album:'会议语音转播',
+      artwork:[{src:BASE+'/icon-512.png',sizes:'512x512',type:'image/png'},
+               {src:BASE+'/icon-192.png',sizes:'192x192',type:'image/png'}]});
+    navigator.mediaSession.playbackState=state;
+    navigator.mediaSession.setActionHandler('play',play);
+    navigator.mediaSession.setActionHandler('pause',function(){wantPlay=false;a.pause();});
+    navigator.mediaSession.setActionHandler('stop',function(){wantPlay=false;a.pause();});
+  }catch(e){}
+}
+updateSession('none');
+// WakeLock 开关（可选：屏幕常亮，费电，默认关）
+var wakeLock=null,wakeOn=false,wakeBtn=document.getElementById('wake');
+function requestWake(){
+  if(!('wakeLock' in navigator))return;
+  navigator.wakeLock.request('screen').then(function(w){wakeLock=w;}).catch(function(){});
+}
+wakeBtn.onclick=function(){
+  wakeOn=!wakeOn;
+  wakeBtn.textContent='🔆 保持屏幕常亮：'+(wakeOn?'开':'关');
+  if(wakeOn)requestWake();
+  else if(wakeLock){wakeLock.release();wakeLock=null;}
+};
+// PWA 安装提示
+var deferredPrompt=null,installBtn=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();deferredPrompt=e;installBtn.style.display='inline-block';
+});
+installBtn.onclick=function(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;installBtn.style.display='none';}
+};
+
+// ---- 固定码播放页：从 config.json 读当前隧道，刷新即自动跟新隧道，不用重新扫码 ----
+var PAGES_URL='https://mmx001-ai.github.io/bagent-live/';
+var cfgFail=0;
+function loadConfig(){
+  return fetch('config.json?t='+Date.now()).then(function(r){return r.json();}).then(function(c){
+    if(c.stream_base && c.stream_base!==BASE){BASE=c.stream_base; }
+    return true;
+  }).catch(function(){ return false; });
+}
+function showScreening(){
+  tip.style.display='block';
+  tip.innerHTML='⚠️ 第一次打开要先过一下提示页：<br>点下面按钮，进去点一下红色的 <b>Enter site</b>，再点浏览器返回，就能听了。<br><br><button onclick="location.href=BASE+\'/\'" style="background:#e33;color:#fff;border:0;padding:12px 28px;font-size:17px;border-radius:8px">去点 Enter site</button>';
+}
+loadConfig().then(function(ok){
+  if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
+  // 隧道健康检查：过不了提示页会返回筛查页而不是 ok
+  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
+    if(t.trim()!=='ok'){ showScreening(); return; }
+    if(wantPlay) play();
+  }).catch(function(){ showScreening(); });
+});
+// 隧道到期断线：自动回到固定码页（固定码会跳到新隧道），不用重新扫码
+var healthFail=0;
+setInterval(function(){
+  if(!BASE||!wantPlay) return;
+  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
+    if(t.trim()==='ok'){healthFail=0;return;}
+    healthFail++;
+    if(healthFail>=2){ setStatus('隧道换了，正在自动切到新隧道…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); }
+  }).catch(function(){
+    healthFail++;
+    if(healthFail>=2){ setStatus('隧道换了，正在自动切到新隧道…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); }
+  });
+}, 15000);
+// 微信/QQ 内置浏览器检测：退后台必停，引导去系统浏览器
+var ua=navigator.userAgent,tip=document.getElementById('tip');
+if(/MicroMessenger/i.test(ua)){
+  tip.style.display='block';
+  tip.innerHTML='⚠️ 你在<b>微信里</b>打开：退后台/锁屏会被微信停掉。<br>请点右上角「···」→「在浏览器打开」，在浏览器里播放就能后台听。';
+}else if(/QQ\//i.test(ua)){
+  tip.style.display='block';
+  tip.innerHTML='⚠️ 你在<b>QQ里</b>打开：退后台可能被停掉。<br>请点右上角「···」→「在浏览器打开」，在浏览器里播放就能后台听。';
+}
+</script></body></html>

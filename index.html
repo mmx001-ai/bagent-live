@@ -41,6 +41,7 @@ function pollListeners(){
 }
 pollListeners();setInterval(pollListeners,10000);
 function play(){
+  if(!BASE){ setStatus('正在连接…'); setTimeout(play, 600); return; }
   wantPlay=true;
   if(!a.src||a.ended||a.error){a.src=freshSrc();}
   var p=a.play();

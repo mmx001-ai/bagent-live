@@ -59,7 +59,8 @@ function reconnect(reason){
 b.onclick=function(){b.style.display='none';play();};
 a.addEventListener('play',function(){wantPlay=true;retries=0;setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
 a.addEventListener('pause',function(){updateSession('paused');});
-a.addEventListener('error',function(){if(wantPlay)setTimeout(function(){reconnect('出错');},1500);});
+var audioErr=0;
+a.addEventListener('error',function(){ if(!wantPlay) return; audioErr++; if(audioErr>=2) showScreening(); setTimeout(function(){reconnect('出错');},1500); });
 a.addEventListener('stalled',function(){if(wantPlay){setStatus('缓冲中…');var t0=a.currentTime;setTimeout(function(){if(wantPlay&&a.currentTime===t0&&a.readyState<3)reconnect('卡顿');},10000);}});
 a.addEventListener('waiting',function(){if(wantPlay)setStatus('缓冲中…');});
 a.addEventListener('playing',function(){setStatus('▶ 播放中，可退后台/锁屏');});
@@ -129,19 +130,16 @@ function showScreening(){
 loadConfig().then(function(ok){
   if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
   // 隧道健康检查：过不了提示页会返回筛查页而不是 ok
-  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
+  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(r){return r.text();}).then(function(t){
     if(t.trim()!=='ok'){ showScreening(); return; }
     if(wantPlay) play();
-  }).catch(function(){ setStatus('隧道断了，正在自动重连…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); });
+  }).catch(function(){ setStatus('隧道连不上，点浏览器右上角刷新试试'); });
 });
 // 隧道到期断线：自动回到固定码页（固定码会跳到新隧道），不用重新扫码
 var healthFail=0;
 setInterval(function(){
   if(!BASE||!wantPlay) return;
-  fetch(BASE+'/health?t='+Date.now()).then(function(r){return r.text();}).then(function(t){
-    if(t.trim()==='ok'){healthFail=0;return;}
-    showScreening();
-  }).catch(function(){
+  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(){ healthFail=0; }).catch(function(){
     healthFail++;
     if(healthFail>=2){ setStatus('隧道换了，正在自动切到新隧道…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); }
   });

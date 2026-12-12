@@ -69,11 +69,11 @@ function reconnect(reason){
 b.onclick=function(){b.style.display='none';play();};
 a.addEventListener('play',function(){wantPlay=true;retries=0;setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
 a.addEventListener('pause',function(){updateSession('paused');});
-var audioErr=0;
+var audioErr=0,stallErr=0;
 a.addEventListener('error',function(){ if(!wantPlay) return; audioErr++; if(audioErr>=2) showScreening(); setTimeout(function(){reconnect('出错');},1500); });
-a.addEventListener('stalled',function(){if(wantPlay){setStatus('缓冲中…');var t0=a.currentTime;setTimeout(function(){if(wantPlay&&a.currentTime===t0&&a.readyState<3)reconnect('卡顿');},10000);}});
+a.addEventListener('stalled',function(){if(wantPlay){setStatus('缓冲中…');var t0=a.currentTime;setTimeout(function(){if(wantPlay&&a.currentTime===t0&&a.readyState<3){stallErr++;if(stallErr>=2)showScreening();reconnect('卡顿');}},10000);}});
 a.addEventListener('waiting',function(){if(wantPlay)setStatus('缓冲中…');});
-a.addEventListener('playing',function(){setStatus('▶ 播放中，可退后台/锁屏');});
+a.addEventListener('playing',function(){audioErr=0;stallErr=0;setStatus('▶ 播放中，可退后台/锁屏');});
 a.addEventListener('ended',function(){if(wantPlay)reconnect('断流');});
 // 回到前台自动恢复（后台被系统暂停时）
 document.addEventListener('visibilitychange',function(){
@@ -84,7 +84,7 @@ document.addEventListener('visibilitychange',function(){
 var lastT=0,lastCheck=Date.now();
 setInterval(function(){
   if(wantPlay&&!a.paused){
-    if(a.currentTime===lastT&&Date.now()-lastCheck>25000){reconnect('无声');lastCheck=Date.now();}
+    if(a.currentTime===lastT&&Date.now()-lastCheck>25000){stallErr++;if(stallErr>=2)showScreening();reconnect('无声');lastCheck=Date.now();}
     if(a.currentTime!==lastT){lastT=a.currentTime;lastCheck=Date.now();}
   }else{lastT=a.currentTime;lastCheck=Date.now();}
 },3000);

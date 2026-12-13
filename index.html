@@ -1,21 +1,197 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="utf-8">
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI慈善 RWA共识大会 · 直播收听</title>
-<meta http-equiv="refresh" content="0;url=https://bagent-wallet-audit-production.up.railway.app/live/">
-<link rel="canonical" href="https://bagent-wallet-audit-production.up.railway.app/live/">
-<script>
-location.replace("https://bagent-wallet-audit-production.up.railway.app/live/");
-</script>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#0a0906">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-body{font-family:sans-serif;background:#111;color:#eee;text-align:center;padding:48px 16px;margin:0}
-a{color:#8f8;font-size:18px}
-</style>
-</head>
+*{box-sizing:border-box}
+body{font-family:sans-serif;background:radial-gradient(120% 90% at 50% 0%,#2a2110 0%,#14100a 45%,#0a0906 100%);color:#f3e9d2;text-align:center;padding:30px 18px 26px;margin:0;min-height:100vh}
+.live{display:inline-flex;align-items:center;gap:7px;background:rgba(255,60,60,.14);border:1px solid rgba(255,80,80,.5);color:#ff7b7b;border-radius:999px;padding:4px 13px;font-size:12px;letter-spacing:2px}
+.live i{width:8px;height:8px;border-radius:50%;background:#ff4040;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+h1{font-size:26px;margin:16px 0 0;background:linear-gradient(180deg,#ffe9a8,#d4af37 60%,#9a7b24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.host{font-size:13px;color:#b8a888;margin-top:6px}
+.stage{position:relative;width:156px;height:156px;margin:30px auto 6px}
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(212,175,55,.4)}
+#ring1{inset:0}#ring2{inset:14px;border-color:rgba(212,175,55,.55)}
+.playing #ring1{animation:pulse 2.2s infinite}
+.playing #ring2{animation:pulse 2.2s .5s infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}50%{transform:scale(1.07);opacity:.35}100%{transform:scale(1);opacity:.9}}
+#b{position:absolute;inset:29px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d4af37 55%,#8a6d1f);color:#241a05;font-size:34px;box-shadow:0 8px 30px rgba(212,175,55,.35)}
+#wave{display:flex;gap:3px;justify-content:center;align-items:flex-end;height:26px;margin-top:10px}
+#wave i{width:3px;height:6px;border-radius:2px;background:linear-gradient(180deg,#ffe9a8,#9a7b24)}
+.playing #wave i{animation:eq .9s infinite}
+@keyframes eq{0%,100%{height:6px}50%{height:24px}}
+#status{font-size:13px;color:#b8a888;margin-top:8px;min-height:18px}
+.cards{display:flex;gap:10px;max-width:420px;margin:22px auto 0}
+.card{flex:1;background:rgba(255,233,168,.06);border:1px solid rgba(212,175,55,.25);border-radius:14px;padding:12px 6px}
+.card b{font-size:19px;color:#ffe9a8}
+.card span{display:block;font-size:11px;color:#b8a888;margin-top:2px}
+.btns{display:flex;gap:10px;max-width:420px;margin:12px auto 0}
+.btns button{flex:1;background:rgba(255,233,168,.08);border:1px solid rgba(212,175,55,.35);color:#f3e9d2;border-radius:999px;padding:11px 0;font-size:14px;cursor:pointer}
+#tip{background:#2a2000;border:1px solid #a80;color:#fc6;border-radius:12px;padding:12px;max-width:420px;margin:16px auto 0;display:none;text-align:left;font-size:14px;line-height:1.7}
+audio{width:100%;max-width:420px;margin:18px auto 0;display:block;opacity:.85}
+.foot{font-size:11px;color:#7d7057;margin-top:20px}
+</style></head>
 <body>
-<p>正在进入固定收听地址…</p>
-<p><a href="https://bagent-wallet-audit-production.up.railway.app/live/">如果没有自动跳转，点这里收听直播</a></p>
-</body>
-</html>
+<div class="live"><i></i>LIVE 直播中</div>
+<h1>AI慈善 RWA共识大会</h1>
+<div class="host">主持人 · 迈克-Michael</div>
+<div id="tip"></div>
+<div class="stage" id="stage">
+<div class="ring" id="ring1"></div><div class="ring" id="ring2"></div>
+<button id="b">▶</button>
+</div>
+<div id="wave"></div>
+<div id="status">点播放收听 · 可退后台 / 锁屏继续听</div>
+<div class="cards">
+<div class="card"><b id="listeners">👥 …</b><span>当前听众</span></div>
+<div class="card"><b>⏱ 几秒</b><span>直播延迟</span></div>
+</div>
+<div class="btns">
+<button id="share">🔗 分享给朋友</button>
+<button id="sleep">🌙 定时关闭</button>
+</div>
+<div class="btns">
+<button id="wake">🔆 屏幕常亮：关</button>
+<button id="install" style="display:none">📲 添加到桌面</button>
+</div>
+<!-- 原生 audio 控件 + 直接写 src：浏览器把它当媒体播放，后台/锁屏不杀 -->
+<audio id="a" controls playsinline preload="auto"></audio>
+<div class="foot">共识就是价值 · BA社区</div>
+<script>
+var a=document.getElementById('a'),b=document.getElementById('b'),stage=document.getElementById('stage'),
+    statusEl=document.getElementById('status'),wantPlay=false,retries=0;
+var wave=document.getElementById('wave');
+for(var i=0;i<24;i++){var d=document.createElement('i');d.style.animationDelay=(i*0.05)+'s';d.style.animationDuration=(0.7+((i*37)%10)/14)+'s';wave.appendChild(d);}
+function setStatus(t){statusEl.textContent=t;}
+var cid=localStorage.getItem('cid');
+if(!cid){cid=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('cid',cid);}
+var BASE='';
+function freshSrc(){return BASE+'/stream.mp3?cid='+cid+'&t='+Date.now();}
+function pollListeners(){
+  if(!BASE) return;
+  fetch(BASE+'/listeners').then(function(r){return r.json();}).then(function(d){
+    document.getElementById('listeners').textContent='👥 '+d.listeners;
+  }).catch(function(){});
+}
+pollListeners();setInterval(pollListeners,10000);
+function play(){
+  if(!BASE){ setStatus('正在连接…'); setTimeout(play, 600); return; }
+  wantPlay=true;
+  if(!a.src||a.ended||a.error){a.src=freshSrc();}
+  var p=a.play();
+  if(p)p.catch(function(){setStatus('点一下播放键开始');});
+}
+function reconnect(reason){
+  if(!wantPlay)return;
+  retries++;
+  setStatus('重连中…');
+  loadConfig().then(function(ok){
+    if(!wantPlay)return;
+    a.src=freshSrc();a.load();
+    var p=a.play();if(p)p.catch(function(){});
+  });
+}
+b.onclick=function(){ if(wantPlay&&!a.paused){wantPlay=false;a.pause();} else play(); };
+a.addEventListener('play',function(){wantPlay=true;retries=0;b.textContent='❚❚';document.body.classList.add('playing');setStatus('▶ 播放中，可退后台/锁屏');updateSession('playing');});
+a.addEventListener('pause',function(){b.textContent='▶';document.body.classList.remove('playing');if(!wantPlay)setStatus('已暂停，点播放继续');updateSession('paused');});
+var audioErr=0,stallErr=0;
+a.addEventListener('error',function(){ if(!wantPlay) return; setTimeout(function(){reconnect('出错');},1500); });
+a.addEventListener('stalled',function(){if(wantPlay){setStatus('缓冲中…');var t0=a.currentTime;setTimeout(function(){if(wantPlay&&a.currentTime===t0&&a.readyState<3){reconnect('卡顿');}},10000);}});
+a.addEventListener('waiting',function(){if(wantPlay)setStatus('缓冲中…');});
+a.addEventListener('playing',function(){audioErr=0;stallErr=0;setStatus('▶ 播放中，可退后台/锁屏');});
+a.addEventListener('ended',function(){if(wantPlay)reconnect('断流');});
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&wantPlay&&a.paused){play();}
+  if(wakeOn&&document.visibilityState==='visible')requestWake();
+});
+var lastT=0,lastCheck=Date.now();
+setInterval(function(){
+  if(wantPlay&&!a.paused){
+    if(a.currentTime===lastT&&Date.now()-lastCheck>25000){reconnect('无声');lastCheck=Date.now();}
+    if(a.currentTime!==lastT){lastT=a.currentTime;lastCheck=Date.now();}
+  }else{lastT=a.currentTime;lastCheck=Date.now();}
+},3000);
+function updateSession(state){
+  if(!('mediaSession' in navigator))return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:'AI慈善 RWA共识大会 · 直播',artist:'直播收听',album:'会议语音转播',
+      artwork:[{src:BASE+'/icon-512.png',sizes:'512x512',type:'image/png'},
+               {src:BASE+'/icon-192.png',sizes:'192x192',type:'image/png'}]});
+    navigator.mediaSession.playbackState=state;
+    navigator.mediaSession.setActionHandler('play',play);
+    navigator.mediaSession.setActionHandler('pause',function(){wantPlay=false;a.pause();});
+    navigator.mediaSession.setActionHandler('stop',function(){wantPlay=false;a.pause();});
+  }catch(e){}
+}
+updateSession('none');
+var wakeLock=null,wakeOn=false,wakeBtn=document.getElementById('wake');
+function requestWake(){
+  if(!('wakeLock' in navigator))return;
+  navigator.wakeLock.request('screen').then(function(w){wakeLock=w;}).catch(function(){});
+}
+wakeBtn.onclick=function(){
+  wakeOn=!wakeOn;
+  wakeBtn.textContent='🔆 屏幕常亮：'+(wakeOn?'开':'关');
+  if(wakeOn)requestWake();
+  else if(wakeLock){wakeLock.release();wakeLock=null;}
+};
+var deferredPrompt=null,installBtn=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();deferredPrompt=e;installBtn.style.display='block';
+});
+installBtn.onclick=function(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;installBtn.style.display='none';}
+};
+// 分享：复制收听链接
+document.getElementById('share').onclick=function(){
+  var url='https://mmx001-ai.github.io/bagent-live/';
+  if(navigator.share){navigator.share({title:'AI慈善 RWA共识大会 · 直播收听',url:url}).catch(function(){});return;}
+  if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){setStatus('链接已复制，发给朋友就能听');});}
+};
+// 定时关闭：关→30分→60分→关
+var sleepMin=0,sleepTimer=null,sleepBtn=document.getElementById('sleep');
+sleepBtn.onclick=function(){
+  sleepMin=sleepMin===0?30:(sleepMin===30?60:0);
+  if(sleepTimer)clearTimeout(sleepTimer);
+  sleepBtn.textContent=sleepMin?('🌙 '+sleepMin+'分钟后关'):'🌙 定时关闭';
+  if(sleepMin){sleepTimer=setTimeout(function(){wantPlay=false;a.pause();sleepMin=0;sleepBtn.textContent='🌙 定时关闭';setStatus('定时关闭已停播');},sleepMin*60000);}
+};
+// 从 config.json 读当前服务器地址
+var PAGES_URL='https://mmx001-ai.github.io/bagent-live/';
+function loadConfig(){
+  return fetch('config.json?t='+Date.now()).then(function(r){return r.json();}).then(function(c){
+    if(c.stream_base && c.stream_base!==BASE){BASE=c.stream_base;}
+    return true;
+  }).catch(function(){ return false; });
+}
+loadConfig().then(function(ok){
+  if(!ok||!BASE){ setStatus('加载失败，点浏览器右上角刷新试试'); return; }
+  pollListeners();
+  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(){
+    if(wantPlay) play();
+  }).catch(function(){ setStatus('服务器连不上，点浏览器右上角刷新试试'); });
+});
+var healthFail=0;
+setInterval(function(){
+  if(!BASE||!wantPlay) return;
+  fetch(BASE+'/health?t='+Date.now(),{mode:'no-cors'}).then(function(){ healthFail=0; }).catch(function(){
+    healthFail++;
+    if(healthFail>=2){ setStatus('正在自动切换服务器…'); setTimeout(function(){ location.href=PAGES_URL; }, 1500); }
+  });
+}, 15000);
+var ua=navigator.userAgent,tip=document.getElementById('tip');
+if(/MicroMessenger/i.test(ua)){
+  tip.style.display='block';
+  tip.innerHTML='⚠️ 你在<b>微信里</b>打开：退后台/锁屏会被微信停掉。<br>请点右上角「···」→「在浏览器打开」，在浏览器里播放就能后台听。';
+}else if(/QQ\//i.test(ua)){
+  tip.style.display='block';
+  tip.innerHTML='⚠️ 你在<b>QQ里</b>打开：退后台可能被停掉。<br>请点右上角「···」→「在浏览器打开」，在浏览器里播放就能后台听。';
+}
+</script></body></html>

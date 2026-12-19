@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼豆图纸自助生成 · MARD色号</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#fff7ed;color:#292524}
+header{background:linear-gradient(135deg,#f43f5e,#f97316);color:#fff;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.95;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 12px #0001}
+button{background:#f43f5e;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;cursor:pointer;margin:4px}
+button.alt{background:#fff;color:#e11d48;border:1.5px solid #fda4af}
+button:disabled{background:#d6d3d1;cursor:not-allowed}
+input,select{padding:10px;border:1.5px solid #e7e5e4;border-radius:10px;font-size:15px}
+label{font-size:14px;color:#57534e}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#drop{border:2px dashed #fda4af;border-radius:14px;padding:26px;text-align:center;color:#9f1239;background:#fff1f2;cursor:pointer}
+#wrap{overflow:auto;text-align:center;background:#fafaf9;border-radius:12px;padding:10px}
+canvas#view{image-rendering:pixelated;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #f5f5f4;padding:7px;text-align:left}
+.sw{display:inline-block;width:18px;height:18px;border:1px solid #d6d3d1;border-radius:4px;vertical-align:-4px;margin-right:6px}
+.badge{display:inline-block;background:#ffe4e6;color:#be123c;border-radius:999px;padding:3px 10px;font-size:13px}
+.small{font-size:13px;color:#78716c;line-height:1.6}
+#msg{color:#be123c;min-height:20px;font-size:14px}
+</style></head><body>
+<header><h1>🧩 拼豆图纸自助生成</h1><p>上传图片 → 自动转图纸 · MARD色号 · 每色用量清单 · 手机电脑都能用</p></header>
+<main>
+<div class="card">
+<div class="row"><span class="badge" id="vipState">免费体验版</span><span class="small">免费版可生成32格宽图纸（导出带水印）；卡密解锁80格宽+高清无水印带色号导出</span></div>
+<div class="row" style="margin-top:10px"><input id="cardCode" placeholder="输入卡密，如 PD7-XXXX-XXXX" style="flex:1;min-width:220px;text-transform:uppercase">
+<button onclick="activate()">激活卡密</button></div><div id="msg"></div>
+</div>
+
+<div class="card">
+<div id="drop">📷 点这里上传图片，或把图片拖进来<br><span class="small">图片只在你的浏览器本地处理，不上传服务器，放心用宠物照/头像/风景图</span></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="row" style="margin-top:12px">
+<button class="alt" onclick="demo()">▶ 先看示例图（原创小蘑菇）</button>
+<input id="txt" placeholder="或输入文字转图纸，如：平安喜乐" style="flex:1;min-width:180px">
+<button class="alt" onclick="textPattern()">文字转图纸</button>
+</div>
+<div class="row" style="margin-top:14px">
+<label>图纸宽度 <b id="wVal">29</b> 格</label><input type="range" id="width" min="12" max="80" value="29" style="flex:1">
+<label>最多颜色 <b id="cVal">24</b> 色</label><input type="range" id="maxColors" min="4" max="48" value="24">
+</div>
+<div class="row" style="margin-top:8px">
+<label><input type="checkbox" id="rmWhite" checked> 去掉白色背景</label>
+<label><input type="checkbox" id="showCode" checked> 格子里显示色号</label>
+<button onclick="generate()">重新生成</button>
+</div>
+</div>
+
+<div class="card">
+<div class="row"><b id="stat">还没生成，先上传图片或点示例图</b></div>
+<div id="wrap"><canvas id="view" width="580" height="300"></canvas></div>
+<div class="row" style="margin-top:10px">
+<button onclick="downloadPNG()">⬇ 下载图纸PNG（带色号+用量）</button>
+<button class="alt" onclick="downloadCSV()">下载用量清单CSV</button>
+<button class="alt" onclick="copyUsage()">复制用量清单</button>
+</div>
+<p class="small">照着图纸一格一颗豆拼即可；用量清单按MARD色号统计，买豆照清单买。屏幕颜色与实物豆有色差，以色号为准。用户上传图片请确保自己有权使用，商用需自行取得原图授权。</p>
+</div>
+
+<div class="card"><h3 style="margin-top:0">每色用量（MARD色号）</h3><div id="usage"><p class="small">生成后这里会列出每个色号要多少颗。</p></div></div>
+<div class="card small">使用教程：①上传图片 ②拖动宽度（新手推荐29格，一块板）③颜色太多就调低“最多颜色” ④下载图纸+用量，照清单买豆开拼。效果不满意换一张对比清晰、主体大的图。</div>
+</main>
+<script>
+const PALETTE=[["A1", "FAF5CD"], ["A3", "FCFF92"], ["A4", "F7EC5C"], ["A5", "FFE44B"], ["A6", "FDA951"], ["A7", "FA8C4F"], ["A10", "F47E36"], ["A11", "FEDB99"], ["A14", "F85842"], ["A26", "FEC832"], ["B1", "DFF139"], ["B2", "64F343"], ["B3", "9FF685"], ["B5", "39E158"], ["B6", "64E0A4"], ["B7", "3FAE7C"], ["B8", "1D9E54"], ["B9", "2A5037"], ["B10", "9AD1BA"], ["B12", "1A6E3D"], ["B13", "C8E87D"], ["B19", "26B78E"], ["B21", "176268"], ["C2", "ABF8FE"], ["C3", "9EE0F8"], ["C4", "44CDFB"], ["C5", "06ABE3"], ["C6", "54A7E9"], ["C7", "3977CC"], ["C8", "0F52BD"], ["C9", "3349C3"], ["C11", "2ADED3"], ["C12", "1E334E"], ["C15", "21C5C4"], ["C24", "7EC5F9"], ["D1", "ACB7EF"], ["D2", "868DD3"], ["D3", "3653AF"], ["D4", "162C7E"], ["D5", "B34EC6"], ["D6", "B37BDC"], ["D7", "8758A9"], ["D8", "E3D2FE"], ["D10", "301A49"], ["D13", "B5038F"], ["D18", "9A64B8"], ["D20", "9C34AD"], ["E1", "F6D4CB"], ["E2", "FCC1DD"], ["E3", "F6BDE8"], ["E4", "E9639E"], ["E5", "F1559F"], ["E6", "EC4072"], ["E7", "C63674"], ["E8", "FDDBE9"], ["E12", "F893BF"], ["E13", "B5026A"], ["E18", "FBCBDB"], ["F1", "FF9280"], ["F2", "F73D48"], ["F3", "EF4D3E"], ["F5", "E30328"], ["F6", "913635"], ["F7", "911932"], ["F9", "E0677A"], ["F12", "F8516D"], ["F14", "FCADB2"], ["F19", "BE454A"], ["G1", "FFE4D3"], ["G2", "FCC6AC"], ["G3", "F1C4A5"], ["G4", "DCB387"], ["G5", "E7B34E"], ["G6", "F3A014"], ["G7", "98503A"], ["G8", "4B2B1C"], ["G10", "DA8C42"], ["G13", "B2714B"], ["G14", "8B684C"], ["G19", "DD7D41"], ["G20", "A5452F"], ["H1", "FBFBFB"], ["H2", "FFFFFF"], ["H3", "B4B4B4"], ["H4", "878787"], ["H5", "464648"], ["H6", "2C2C2C"], ["H7", "010101"], ["H11", "CDCDCD"], ["H15", "98A6A6"], ["H22", "CACADA"], ["M1", "BBC6B6"], ["M2", "909994"], ["M3", "697E80"], ["M4", "E0D4BC"], ["M6", "B0AA86"], ["M8", "AE8082"], ["M9", "A88764"], ["M10", "C6B2BB"], ["M11", "9D7693"], ["M12", "644B51"], ["M14", "C37463"]].map(([code,hex])=>({code,hex:'#'+hex,r:parseInt(hex.slice(0,2),16),g:parseInt(hex.slice(2,4),16),b:parseInt(hex.slice(4,6),16)}));
+const CARD_HASHES={"ad911e0b89d04f42c5259e8206d4a03494661f304c341691ee556249dee6cc3e": 1, "9581f58d29b3e1fed984ead709d5d7ee1a3ca682b6a74a362e4a1d797e69808b": 1, "145cf4642a25a92b18f7ed8c8adc72ccf49df12339b833622695c87eb22a7007": 1, "ac43ac05002314aa75e928a3b8024ddf970ead0e15e5cfb35c5b52c7caac2de8": 1, "7c832044132cea9a89013d164d0aad7232ea3643efbd51ecfb8c7df60adb3936": 1, "0a5c3e300511c9792f22100b0fd8cfdf32a750bdb82de303f82d759ca018a67f": 1, "10c82104068684a9407d7eaa0f539f0ade33f31a1c5ff61702230ecd99e893c0": 1, "189624f004d3d60174a051af6ef00c3fabc1eff14f543499e959f652899667be": 1, "5303a8bec1ab559593c6338d42c2519d254fa50e101d4a960785719ad3964af1": 1, "8cd1976ce8b5c327154bd44d261bf50fb9bd0b43b2f78b3bf46fae4889791530": 1, "1eaaa3165a76ded94d2c7e4a45a4b616289b6014c2c950514acad9df8a54e423": 1, "72af948efd3315ca5db488e94582b6f278b824adf34e45713a04a56d5f576272": 1, "9f8c72ad6ccacc401251be0e0e20f0b5e8dc44f151c5977082d6d479e205e20c": 1, "8e2b3f12d2b36e57c7a1a7936988a1b27016431c237876a4b47f21df143d8129": 1, "6eb1f1b4b62f8e2ccc63330c9b9c36bc7e60797107d82498de8bdf2ac2d8d0e9": 1, "e5c64c22e364f08568d071c2df34ee44cf1d353bc7ad5664694e3d4f5b084b6d": 1, "7da45353170683c0cc42e36e279fe6bb24cebdb71011259ddf965a9deb087a54": 1, "21f8ac9b9db164ae9dc33ffc13bfae3fb8b2bd6b7db60c4a4f11732ea075d2a7": 1, "e353a35182eda82618df2e9984dd9f8ddb7c91329624afe2ff40228246e8d62b": 1, "f27f74047f3c7051b359beaaaa37e753d9afc783239e8023cca3090a30cd16a3": 1, "82107f05dbbc49273895f08f9e7abe2f36941fae23550fa05d960f3ad8a7a523": 1, "d9f2151fe72a6af856438d680716a731aafdf5a11162e3e4a65605eea6a33e36": 1, "bb8c9f9bcdb15bcc914b22e40a4453bab33b603bd9bdcfe0bcf5b7b64d151126": 1, "a8d0b96f5d867f5af746af1b233efa874b503e9693c3b3c3f6310faeca10da47": 1, "1f4524ef4f640dc0d4d95c5a3799d6d7d4b4e1a630710e61ff6aed325aa75a56": 1, "101b0f19e6420f4bfdc49ef12e57405eb7d6250f93fd1c8f65a8dbf346c0e13d": 1, "219aab63e979152dcb303668b07892909c020d130d4e565c36ef267a4c3d1594": 1, "d87b66b31f910bb05f2d7c32ff9940d71fc33ad4dcf546479ae7008ee08f0e9c": 1, "ee7f64a31fb49929e6f203de14f5d2c3e5b07837c9774f7fc644748371b7c30e": 1, "ec648a3de7ae4d2f6213268182a9575edac372498301a29971cefe63431d3960": 1, "69fc3cc5b4bc74e3183dbb17f4cb6b09e189e96fb312d9c40e02743adf19ea78": 1, "9ffd345dd48f13a4d4c3f846930930c83b67cbd0e508d21b8136dabb9f7fba50": 1, "8de8dc32c9518785004368960f5f78d87ed72efb2d8397a74c2875ea10b9329f": 1, "043afba6c8a318c681ac211521e2cee9573684fa70937f73e8a8bb02d5fb58aa": 1, "9ad745ebfe84956989689f9ca6b6bef77d02b0a17696141a003a53d2d81e6c5b": 1, "47aca152302411e5881e9c67cae4c0add5bfcd91676d8f7365fa26e7044f0bdd": 1, "dcb12712c250998b2c8d2edcd303759800bbc002b6e64bca3f17ae4c324b6895": 1, "8fe6696d274aa521b07a1b36902a61c3c28274172ca52ccb512bdd230c75d701": 1, "cb8d36bed5fe8a59faf25514a13a1e73c0c6c7fa0776f08bb78a457a4aa69d3a": 1, "d9a582866eb6347b2b61efb62f7866560019edde060b72b9d7ac85c8a0039b1d": 1, "ddb65f162231942a2e278d664199274ac92a1891e4d0b3c65ee07c1940209aba": 7, "d8daaa607d6c27ce2cd495bafff6738962e817197f048cc67296055c35dc3488": 7, "bb68baf37482c44751c0ffec1df9c9f0e3a594695928c6c578bd1e57764e3fc1": 7, "4135afa7b5c39a2dceaea797e50fb01ecb0264afba26064ba0b3e1e08b49a8a0": 7, "c5c9a45906eaa6360548e70477bfeef0fbdd3c949db8f75b5edc5b8a4f9fbd2d": 7, "813ca9690c8cbe2fdf6db68002a2a5b7eb4a682cd6d7f156fd42e1dadcdf319f": 7, "47b9b1c8058a7fe4a5eb560c6ad43519698f7a264768ecdbe2e06b55f3387cb9": 7, "3f3f76853a48abaf7a057ee785be659951bfc1bc38ff9af3fef9bcf0e0a4ff32": 7, "a1200c57e6e018e6976248d1814b1543e729589221ab6db53d5f4133a1335463": 7, "c35b8349f5ab66518f8df836880afb135d04c40f9a926907a59719cd6b13a82f": 7, "3efb644012301699d2bca893cbb42757639d5d76edf0bf988eb54da1783be2c1": 7, "1c61fb821be8ba304a82cc4cfde67f05693d6b1a5218b3e2e9f477507a009c31": 7, "32dd77aa89c689ce549bb36c9dd20587a5c1ce5a5fd1df3850f157333362fc9e": 7, "34e1e6b1d33240fc409545e387ab425bd8c736cec31ef8fa71a5bdde13c91d72": 7, "f5ad52f32a5939e32b70e2d34f98c31995cfc3d8d627419043435247ab81ad99": 7, "d6ad312fa04a34a89011e4216ab06051d310f27495187f83a39039bc2987b395": 7, "121d9f5cd4c322a7f9fa62e50b4ddb10b18d050619e9b5468d25f97252243bf8": 7, "4277967069b894dec15b8c819bfcf471c9ec1a02c70e1a17727d88d87b8fb7f9": 7, "93f0c67e968e50f0c71c1f51536df6209aa9294f9ffe2049a7bf4188c9fd376a": 7, "6b2189250b243eba9e821ea299c373b350cbd34ae4e3b80712db24302cb8864a": 7, "fef821ec0f9629379f0e7600dc83a23bb472c18d7fc8b042fa49015ed599cd6e": 7, "19c8863ec52d0256954b1f80905c3faac902d0b0a330246b53e63da0ccd7b9f2": 7, "8618e5df66d72e59988e212ccc2a18f082e9199b3f39ef7e5855630f102834ac": 7, "8f642d531934fd172f42b4303ed47dcf0cbc6d7bf0ef51eec33cc280250dd02b": 7, "10d9d70f532f72330a7894bd2bbce4bee5c3992658380afa80e4f4245330e59a": 7, "ed7199a1aba58105cfada3128b08f14898cf57d1e3c5156692b900e936999031": 7, "7e3bc73da4902441f36a7886a49ae97628838a97b0bfef0db5039f19a5a61896": 7, "1aa38832e96020554d9d39b2af4bad0cae8e8409d79b47f8d461498b52bd385b": 7, "19a034e624a1a58c1ca33e138f3befc217b3b9e32b047ca56e2e3d99d1d45362": 7, "e935ae113097c70ed9bbd96a56b19bbe954e0fa37fb537bca4994613f6cdc790": 7, "f14cc6ec5aa0aaec098810dd7e9d8ceef45260c27178712b083fe4ebaf045a8b": 7, "3fd249944861458239da0b4fc729b2994202fad7d2bda3d71e691dfbdb9a282e": 7, "a88f41ec6175f2b9139bbee23e160e48cafcff343ac51f20bebe508c71426483": 7, "875331109717fa7d41ee4df187024f2ca2ba3e0a8350cd791504e9a339c7495f": 7, "4908699c2b3590fc9fb1bc35f0c0f8a3a8b10066dcd674568597e54d458c2468": 7, "c6b88477a456ea3a70c307f8541fb29ccbbc864945c0823935c1aba838db3b36": 7, "2231f9f8ed3ed5536792a92f7835112d423c1e2e653c6194afd0c8592dd66dea": 7, "95371b2d67a17a19fce847a5a5e22b557c8f4c87861919a23df19c7b8d01591b": 7, "9cbf48743d5937aa9bbcfa486f0773b3ca92732babb1823038f6686218c85836": 7, "248c3f1a9327d3bef06b0841aff5807aae79b5985b518e16f90eb194d54a0232": 7, "4e281643f2b4c8ef68f45cecf322a2f1b458428a2afb32e10fc6346643b2d795": 365, "cec9bfe0421c04fed9c03ccc1f4747937bfdfdb5776c13022234d4f4b0f08cd8": 365, "7b7afbfd1fe5bed9ea2d6e33f99068f1caecd1400793377211923470b3c2f28f": 365, "acda4f66e4e9cb5d16bcf50d2876d09aee8d25c9f597c3ed11ef93b2d0d73b12": 365, "d23c3f817f869e38bf2344342c5b2bdeb2d5f63776ee8205bd272088f9619fb2": 365, "5e8a293971e20fa371419068c400bdc5756094187d3174df1fa02d69281fa0ed": 365, "91301156924f5379779c5074e7a15d03a2b347b494a3b2bc378f3b1d1b589661": 365, "fff49ea3a33ee4889400e0fcef19319e30d7dc5a99674f01a924c17e86d1c5c2": 365, "9d8df04fe0360f0b94df39ee66929df61d820a1258c15f761fa3fd22cff3650d": 365, "e63b1be1a6fc76518377c669a0a7ba5bf8fc99f33ff7baa3ff17b09b030e2cdb": 365, "3abc1e318037985551bfbdbfc8bf1ee4045c164e6e1ecf290ed3f48dacf408b0": 365, "a870bb735bde1966dedf56a9a310028dce9b5d6581599206b041851217f221ac": 365, "a25f29058cb49d4e267409035793950ec8cb852f3d024364cbd65ff8b5344430": 365, "64be6aa734409935c9c6e57d877e69e1f78f664592e4539b69fef1a94c4e73b1": 365, "fac9316b3c0fc895729ae790cdbc78d1f36fb5b66d31a73a546a6d6d95a3a616": 365, "edcb9b0f8a0add6015de7a5b66033479f7b39dc6c86b6991ef188e9a389fb526": 365, "d21d1969b05f03f672de28706bf730eb3f28a153e9355fc4e855f6e4398df338": 365, "b0cf4ee5effed21a32507b800d7cc3f3f697f26f132dddde3c56e97adb4b3199": 365, "7c1d81955b10761fdf113e20544890815c37453f9013d05e182734b8416022e4": 365, "4246db4fa0a836cc5aecc65c133ef0a0f234661c43073ab7efb8a952be67e4b8": 365, "71b54befa398f5222160cbb6de75a46ddfc2a80ac691f17c1f5f53554792e350": 365, "9173356cd30cac957f76e47269d29c2ed20c3d38a08325ede2aa660a252b3dec": 365, "c4ad20958e427169323426fffa45205c27826b4b9651440d30b7c6945fc99c9e": 365, "63ae82d4c88acdaaec3da5093bb7261c8ce54b713c767c1ad22b9a7b465fb184": 365, "b0f25179b38aace84749db7c15eb455e1f8fb0856676d5a6babc2e02bef781aa": 365, "586419003610c40700c54568c3111c567a1718949f600c036395a9d9b9419a2c": 365, "33547cc12d7a10c652997e8d33e1cddb838c4b4c114ca67b2d0ad7df6b8b406a": 365, "531aa6d11811df18df772471ee715659e80e8530d59dc96461c4be4c107936ec": 365, "e14cc22dbb3b9f9403e84f8d595994bf0196219579e27abd8d5db217bc47f6ac": 365, "ec86671288e6d5c41b1fd39df64966026b8d1c32b59abe4057b541171265ec46": 365, "62e1e101c178a3e4293f4e3ceb83400572b596246921da6e6d4cb538071ca37c": 365, "29deca73e650de64addd8f70df4eac1f374755e5d3c0b5b96b38db97be8f8be0": 365, "2d6fa2d8258f0dfb2f746c3034c5c28155f3ec3f585826f140a12180c91e3b3d": 365, "a49e1fbed668d0d5ce74ec4175b2a65855807365ba583f8b73e1a10b33e630bb": 365, "c096ed90d3534a72ded8c5f258ae3b8a57d138433b41a2ba9f001fb983fd083a": 365, "133381621263ff424378a3bbe37ecb00abfd3df50cdf851cb9eef452809d8cbc": 365, "b40c81d3ef8f8d1590d98af82379635efe32f22175d12e117247f63eb4c8e439": 365, "b1a736afc9db2f2192101fc439d8725ea890b425426bde8a02e6952b8258aec6": 365, "f5fd24b74f1747f3a9009e1ae733d829970550d04ab614eb9f43de832f0ffbb0": 365, "92472be747ba8ec9e65634905af082c6f0f071e29e55fe51937cf1c60ce819e0": 365};
+let srcCanvas=null,grid=null,gw=0,gh=0,usage=[];
+const $=id=>document.getElementById(id);
+function vip(){try{const e=+localStorage.getItem('pd_expire')||0;return e>Date.now()}catch(e){return false}}
+function refreshVip(){$('vipState').textContent=vip()?('已激活 · 有效期至 '+new Date(+localStorage.getItem('pd_expire')).toLocaleDateString()):'免费体验版';
+ if(!vip()&&+$('width').value>32){$('width').value=32;$('wVal').textContent=32}}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function activate(){const code=$('cardCode').value.trim().toUpperCase();if(!code){$('msg').textContent='先输入卡密';return}
+ const h=await sha('xiaobai-pindou-v1:'+code);const days=CARD_HASHES[h];
+ if(!days){$('msg').textContent='卡密不对，检查一下有没有输错（注意0和O、1和I）';return}
+ const exp=Date.now()+days*864e5;localStorage.setItem('pd_expire',exp);localStorage.setItem('pd_code',code);
+ $('msg').textContent='✅ 激活成功，有效期'+days+'天，现在可以生成大图和高清导出啦';refreshVip();generate()}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
+['dragover','dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])}));
+function loadFile(f){const img=new Image();img.onload=()=>{srcCanvas=document.createElement('canvas');srcCanvas.width=img.naturalWidth;srcCanvas.height=img.naturalHeight;srcCanvas.getContext('2d').drawImage(img,0,0);generate()};img.src=URL.createObjectURL(f)}
+function demo(){const c=document.createElement('canvas');c.width=c.height=290;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,290,290);
+ // 原创像素小蘑菇+爱心（程序绘制，无IP图案）
+ const px=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a*10,b*10,w*10,h*10)};
+ px(9,3,11,2,'#f73d48');px(6,5,17,3,'#f73d48');px(5,8,19,3,'#e30328');px(7,11,15,2,'#be454a');
+ [[10,5],[18,6],[13,8],[20,9]].forEach(([a,b])=>px(a,b,2,2,'#ffffff'));
+ px(10,13,9,8,'#ffe4d3');px(11,16,2,3,'#010101');px(17,16,2,3,'#010101');px(13,20,4,1,'#e9639e');
+ px(8,19,2,2,'#f893bf');px(20,19,2,2,'#f893bf');px(6,23,17,2,'#39e158');px(4,25,21,2,'#1d9e54');
+ [[3,4],[25,3],[24,14]].forEach(([a,b])=>{px(a,b,2,1,'#f1559f');px(a,b+1,2,1,'#f1559f');px(a,b+2,1,1,'#f1559f')});
+ srcCanvas=c;$('width').value=29;$('wVal').textContent=29;generate()}
+function textPattern(){const t=$('txt').value.trim();if(!t){alert('先输入文字');return}
+ const c=document.createElement('canvas');c.width=Math.max(200,t.length*90);c.height=120;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#e30328';x.font='bold 84px "PingFang SC","Microsoft YaHei",sans-serif';
+ x.textAlign='center';x.textBaseline='middle';x.fillText(t,c.width/2,64);srcCanvas=c;generate()}
+$('width').oninput=e=>{let v=+e.target.value;if(!vip()&&v>32){v=32;e.target.value=32;$('msg').textContent='免费版最宽32格，激活卡密可到80格'};$('wVal').textContent=v;generate()};
+$('maxColors').oninput=e=>{$('cVal').textContent=e.target.value;generate()};
+$('rmWhite').onchange=generate;$('showCode').onchange=draw;
+function nearest(r,g,b,list){let best=null,bd=1e18;for(const p of list){const dr=r-p.r,dg=g-p.g,db=b-p.b;const d=dr*dr*0.3+dg*dg*0.59+db*db*0.11;if(d<bd){bd=d;best=p}}return best}
+function generate(){if(!srcCanvas)return;gw=+$('width').value;gh=Math.max(1,Math.round(gw*srcCanvas.height/srcCanvas.width));
+ if(gh>100){gh=100}
+ const t=document.createElement('canvas');t.width=gw;t.height=gh;const x=t.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,gw,gh);x.drawImage(srcCanvas,0,0,gw,gh);
+ const d=x.getImageData(0,0,gw,gh).data;let cells=[];
+ for(let i=0;i<gw*gh;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],a=d[i*4+3];
+  if(a<128||($('rmWhite').checked&&r>242&&g>242&&b>242)){cells.push(null);continue}
+  cells.push(nearest(r,g,b,PALETTE))}
+ // 限色：保留用量最多的N色，其余并到最近的保留色
+ const maxC=+$('maxColors').value;const cnt={};cells.forEach(p=>{if(p)cnt[p.code]=(cnt[p.code]||0)+1});
+ const keep=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,maxC).map(e=>PALETTE.find(p=>p.code===e[0]));
+ if(Object.keys(cnt).length>maxC)cells=cells.map(p=>p?nearest(p.r,p.g,p.b,keep):null);
+ grid=cells;const cnt2={};cells.forEach(p=>{if(p)cnt2[p.code]=(cnt2[p.code]||0)+1});
+ usage=Object.entries(cnt2).map(([code,n])=>({code,n,hex:PALETTE.find(p=>p.code===code).hex})).sort((a,b)=>b.n-a.n);
+ const total=usage.reduce((s,u)=>s+u.n,0);
+ $('stat').textContent=`图纸 ${gw}×${gh} 格 · 共 ${total} 颗豆 · ${usage.length} 种颜色（MARD色号）`;
+ draw();renderUsage()}
+function draw(){if(!grid)return;const cell=gw<=32?20:14;const cv=$('view');cv.width=gw*cell;cv.height=gh*cell;const x=cv.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const p=grid[j*gw+i];if(!p)continue;
+  x.fillStyle=p.hex;x.beginPath();x.arc(i*cell+cell/2,j*cell+cell/2,cell/2-1,0,7);x.fill();
+  if($('showCode').checked&&cell>=14){x.fillStyle=(p.r*0.3+p.g*0.59+p.b*0.11)>150?'#444':'#fff';x.font=`${cell*0.34}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(p.code,i*cell+cell/2,j*cell+cell/2)}}
+ x.strokeStyle='#e7e5e4';for(let i=0;i<=gw;i++){x.beginPath();x.moveTo(i*cell,0);x.lineTo(i*cell,cv.height);x.stroke()}
+ for(let j=0;j<=gh;j++){x.beginPath();x.moveTo(0,j*cell);x.lineTo(cv.width,j*cell);x.stroke()}}
+function renderUsage(){$('usage').innerHTML='<table><tr><th>色号</th><th>颗数</th><th>建议买</th></tr>'+
+ usage.map(u=>`<tr><td><span class="sw" style="background:${u.hex}"></span>${u.code}</td><td>${u.n}</td><td>${Math.ceil(u.n*1.1/100)*100} 颗</td></tr>`).join('')+'</table>'}
+function downloadPNG(){if(!grid){alert('先生成图纸');return}const cell=30,pad=20,legendH=Math.ceil(usage.length/4)*34+70;
+ const cv=document.createElement('canvas');cv.width=gw*cell+pad*2;cv.height=gh*cell+pad*2+legendH;const x=cv.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#292524';x.font='bold 22px sans-serif';x.textAlign='left';
+ x.fillText(`拼豆图纸 ${gw}×${gh} · MARD色号 · 共${usage.reduce((s,u)=>s+u.n,0)}颗`,pad,34);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const p=grid[j*gw+i];if(!p)continue;
+  x.fillStyle=p.hex;x.beginPath();x.arc(pad+i*cell+cell/2,50+j*cell+cell/2,cell/2-1,0,7);x.fill();
+  x.fillStyle=(p.r*0.3+p.g*0.59+p.b*0.11)>150?'#444':'#fff';x.font='11px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(p.code,pad+i*cell+cell/2,50+j*cell+cell/2)}
+ x.strokeStyle='#e7e5e4';for(let i=0;i<=gw;i++){x.beginPath();x.moveTo(pad+i*cell,50);x.lineTo(pad+i*cell,50+gh*cell);x.stroke()}
+ for(let j=0;j<=gh;j++){x.beginPath();x.moveTo(pad,50+j*cell);x.lineTo(pad+gw*cell,50+j*cell);x.stroke()}
+ let ly=50+gh*cell+36;x.fillStyle='#292524';x.font='bold 18px sans-serif';x.textAlign='left';x.fillText('用量清单（MARD色号）',pad,ly);ly+=14;
+ usage.forEach((u,idx)=>{const col=idx%4,row=Math.floor(idx/4);const lx=pad+col*(cv.width/4);
+  x.fillStyle=u.hex;x.fillRect(lx,ly+row*34,20,20);x.strokeStyle='#d6d3d1';x.strokeRect(lx,ly+row*34,20,20);
+  x.fillStyle='#292524';x.font='16px sans-serif';x.fillText(`${u.code} × ${u.n}颗`,lx+26,ly+row*34+15)});
+ if(!vip()){x.save();x.translate(cv.width/2,cv.height/2);x.rotate(-0.4);x.fillStyle='rgba(225,29,72,0.18)';
+  x.font='bold 64px sans-serif';x.textAlign='center';x.fillText('免费体验版',0,0);x.restore()}
+ const a=document.createElement('a');a.download='拼豆图纸-MARD.png';a.href=cv.toDataURL('image/png');a.click()}
+function usageText(){return '拼豆用量清单（MARD色号）\n'+usage.map(u=>`${u.code}：${u.n}颗`).join('\n')+`\n共${usage.reduce((s,u)=>s+u.n,0)}颗，${usage.length}种颜色`}
+function downloadCSV(){if(!usage.length){alert('先生成图纸');return}
+ const blob=new Blob(['\ufeff色号,颗数,建议购买\n'+usage.map(u=>`${u.code},${u.n},${Math.ceil(u.n*1.1/100)*100}`).join('\n')],{type:'text/csv'});
+ const a=document.createElement('a');a.download='拼豆用量清单.csv';a.href=URL.createObjectURL(blob);a.click()}
+async function copyUsage(){if(!usage.length){alert('先生成图纸');return}await navigator.clipboard.writeText(usageText());alert('已复制用量清单')}
+refreshVip();demo();
+</script></body></html>

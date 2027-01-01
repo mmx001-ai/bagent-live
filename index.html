@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI慈善 RWA共识大会 · 直播收听</title>
+<title>LAIKA社区 · 抗量子赛道龙一 · 直播收听</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
 <meta name="theme-color" content="#0a0906">
@@ -39,8 +39,8 @@ audio{width:100%;max-width:420px;margin:18px auto 0;display:block;opacity:.85}
 </style></head>
 <body>
 <div class="live"><i></i>LIVE 直播中</div>
-<h1>AI慈善 RWA共识大会</h1>
-<div class="host">主持人 · 迈克-Michael</div>
+<h1>🔥LAIKA社区🚀抗量子赛道龙一</h1>
+<div class="host">主持人 · 社区宣传 / 大海</div>
 <div id="tip"></div>
 <div class="stage" id="stage">
 <div class="ring" id="ring1"></div><div class="ring" id="ring2"></div>
@@ -62,7 +62,7 @@ audio{width:100%;max-width:420px;margin:18px auto 0;display:block;opacity:.85}
 </div>
 <!-- 原生 audio 控件 + 直接写 src：浏览器把它当媒体播放，后台/锁屏不杀 -->
 <audio id="a" controls playsinline preload="auto"></audio>
-<div class="foot">共识就是价值 · BA社区</div>
+<div class="foot">抗量子赛道龙一 · LAIKA社区</div>
 <script>
 var a=document.getElementById('a'),b=document.getElementById('b'),stage=document.getElementById('stage'),
     statusEl=document.getElementById('status'),wantPlay=false,retries=0;
@@ -121,7 +121,7 @@ function updateSession(state){
   if(!('mediaSession' in navigator))return;
   try{
     navigator.mediaSession.metadata=new MediaMetadata({
-      title:'AI慈善 RWA共识大会 · 直播',artist:'直播收听',album:'会议语音转播',
+      title:'LAIKA社区 · 抗量子赛道龙一 · 直播',artist:'直播收听',album:'会议语音转播',
       artwork:[{src:BASE+'/icon-512.png',sizes:'512x512',type:'image/png'},
                {src:BASE+'/icon-192.png',sizes:'192x192',type:'image/png'}]});
     navigator.mediaSession.playbackState=state;
@@ -152,7 +152,7 @@ installBtn.onclick=function(){
 // 分享：复制收听链接
 document.getElementById('share').onclick=function(){
   var url='https://mmx001-ai.github.io/bagent-live/';
-  if(navigator.share){navigator.share({title:'AI慈善 RWA共识大会 · 直播收听',url:url}).catch(function(){});return;}
+  if(navigator.share){navigator.share({title:'LAIKA社区 · 抗量子赛道龙一 · 直播收听',url:url}).catch(function(){});return;}
   if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){setStatus('链接已复制，发给朋友就能听');});}
 };
 // 定时关闭：关→30分→60分→关
